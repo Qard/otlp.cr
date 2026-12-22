@@ -9,6 +9,7 @@
 *.dylib
 *.so
 target/
+interop/rs/target/
 .DS_Store
 
 /shard.lock

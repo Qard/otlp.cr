@@ -1679,8 +1679,12 @@ module OTLP
             period = r.read_int64
           end
         when 7
-          period = r.read_int64
-          saw_legacy = true
+          if wt == ::Protobuf::WIRE_LEN || saw_v031
+            r.skip_field(wt, fn)
+          else
+            period = r.read_int64
+            saw_legacy = true
+          end
         when 8
           if wt == ::Protobuf::WIRE_LEN && !saw_legacy
             profile_id = r.read_bytes

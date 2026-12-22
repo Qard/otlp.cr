@@ -102,9 +102,19 @@ OTLP::RpcStatus.from_otlp_json(status.to_otlp_json) == status # => true
 
 ```sh
 shards install
-crystal tool format --check src spec
+crystal tool format --check src spec interop/validate.cr
 crystal spec
 crystal spec -Dexecution_context
+```
+
+### Wire-Format Interop Validation (`opentelemetry-proto` 0.31)
+
+A bidirectional interop harness in [`interop/`](interop/) builds a standalone Rust binary against the official [`opentelemetry-proto`](https://crates.io/crates/opentelemetry-proto) `0.31` crate (`prost` 0.14 + `with-serde`) and validates both **OTLP/Protobuf** and **OTLP/JSON** in both directions (Crystal → Rust and Rust → Crystal) across Traces, Metrics, Logs, Profiles (`v1development`), Export Responses, and `google.rpc.Status`.
+
+Requires a Rust toolchain (`cargo`):
+
+```sh
+crystal run interop/validate.cr
 ```
 
 ## License

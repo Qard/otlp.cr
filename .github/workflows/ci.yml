@@ -30,7 +30,7 @@ jobs:
 
       - name: Check Crystal code formatting
         if: matrix.mode == 'standard'
-        run: crystal tool format --check src spec
+        run: crystal tool format --check src spec interop/validate.cr
 
       - name: Run crystal spec (standard)
         if: matrix.mode == 'standard'
@@ -39,3 +39,25 @@ jobs:
       - name: Run crystal spec (-Dexecution_context)
         if: matrix.mode == 'execution_context'
         run: crystal spec -Dexecution_context --verbose
+
+  interop:
+    name: "Interop (opentelemetry-proto 0.31)"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Crystal 1.22.3
+        uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: "1.22.3"
+
+      - name: Install shards
+        run: shards install
+
+      - name: Run bidirectional OTLP Protobuf + JSON interop validation
+        run: crystal run interop/validate.cr

@@ -241,4 +241,44 @@ describe "OTLP Profiles (v1development)" do
     OTLP::ProfilesData.from_proto(decoded.to_proto).should eq(decoded)
     OTLP::ProfilesData.from_otlp_json(decoded.to_otlp_json).should eq(decoded)
   end
+
+  it "decodes v0.31 Protobuf profiles containing tag 7 comment_strindices without corrupting period or subsequent fields" do
+    wire = Protobuf.encode_fast do |w|
+      w.write_message(1) do     # ResourceProfiles
+        w.write_message(2) do   # ScopeProfiles
+          w.write_message(2) do # Profile (v0.31)
+            w.write_message(1) do
+              w.write_int32_field(1, 1)
+              w.write_int32_field(2, 2)
+            end
+            w.write_message(2) do # Sample (v0.31)
+              w.write_int32_field(1, 1)
+              w.write_packed_int64_field(2, [42_i64])
+            end
+            w.write_fixed64_field(3, 1_710_000_500_000_000_000_u64)
+            w.write_uint64_field(4, 5_000_000_000_u64)
+            w.write_int64_field(6, 1_000_000_i64)
+            w.write_packed_int32_field(7, [3]) # v0.31 comment_strindices (tag 7, WIRE_LEN)
+            w.write_bytes_field(8, OTLP.hex_to_bytes("aabbccddeeff00112233445566778899"))
+            w.write_uint32_field(9, 2_u32)
+            w.write_string_field(10, "jfr")
+          end
+        end
+      end
+      w.write_message(2) do # ProfilesDictionary
+        ["", "cpu", "nanoseconds", "perf comment"].each { |s| w.write_string_field(5, s, emit_empty: true) }
+        w.write_message(7) { } # stack_table[0]
+        w.write_message(7) { w.write_packed_int32_field(1, [1]) }
+      end
+    end
+
+    decoded = OTLP::Protobuf.decode_profiles(wire)
+    prof = decoded.resource_profiles[0].scope_profiles[0].profiles[0]
+    prof.period.should eq(1_000_000_i64)
+    prof.profile_id_hex.should eq("aabbccddeeff00112233445566778899")
+    prof.dropped_attributes_count.should eq(2_u32)
+    prof.original_payload_format.should eq("jfr")
+    prof.samples[0].stack_index.should eq(1)
+    prof.samples[0].values.should eq([42_i64])
+  end
 end
